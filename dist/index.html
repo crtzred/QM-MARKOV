@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Explore discrete-time Markov chains with editable transition matrices, stationary distributions and absorbing-state analysis."
+    />
+    <title>Markov Lab · Chain calculator</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="math.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#">
+        </span>Markov
+      </a>
+      <span class="top-note">Calculator</span>
+
+    </header>
+
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">DISCRETE-TIME MARKOV CHAINS</p>
+
+          <p class="subtitle">
+
+          </p>
+        </div>
+
+        <div class="formula">
+
+          <div>π<sub>k</sub> = π<sub>0</sub> P<sup>k</sup></div>
+
+        </div>
+      </section>
+
+      <section class="workspace">
+        <aside class="configuration">
+          <div class="panel config-panel">
+            <div class="panel-heading">
+              <h2>Configure your chain</h2>
+              
+            </div>
+
+            <label class="field-label" for="preset">Start with a scenario</label>
+            <select id="preset">
+              <option value="brand">Brand switching</option>
+              <option value="weather">Weather forecast</option>
+              <option value="funnel">Customer funnel / churn</option>
+            </select>
+            <p id="preset-description" class="hint"></p>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <label for="state-count" class="field-label">Number of states</label>
+              <input
+                id="state-count"
+                class="small-input"
+                type="number"
+                min="2"
+                max="10"
+                step="1"
+                value="3"
+              />
+            </div>
+            <p class="hint">2–10 states · editing the size resets the chain</p>
+            <div id="state-names" class="state-names"></div>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <h3>Initial distribution <i>π₀</i></h3>
+            </div>
+            <label class="sr-only" for="input-mode">Initial values mode</label>
+            <select id="input-mode">
+              <option value="probabilities">Probabilities</option>
+              <option value="counts">Starting counts</option>
+            </select>
+            <div id="initial-inputs" class="initial-inputs"></div>
+            <p id="initial-status" class="hint" aria-live="polite"></p>
+
+            <div class="divider"></div>
+
+            <label class="field-label" for="steps">Time steps <i>k</i></label>
+            <div class="step-field">
+              <input
+                id="steps"
+                type="number"
+                min="0"
+                max="1000000"
+                step="1"
+                value="10"
+              />
+              <span>transitions</span>
+            </div>
+            <p class="hint">0–1,000,000 · results update as you edit</p>
+          </div>
+
+          <details class="panel guide">
+            <summary>How to read the model</summary>
+            <p>
+              Each row is a starting state; each column is a destination. A row
+              must sum to 1.
+            </p>
+            <p>
+              Starting counts are converted to probabilities. Expected counts
+              preserve the starting total.
+            </p>
+
+            <p>
+              Calculations use floating-point arithmetic. Accepted row sums
+              within ±0.0001 are scaled to exactly 1 for computation.
+            </p>
+            <p>
+              <a
+                href="https://cs.yale.edu/homes/aspnes/pinewiki/MarkovChains.html"
+                target="_blank"
+                rel="noreferrer"
+                >Stationary distributions</a
+              >
+              ·
+              <a
+                href="https://chance.dartmouth.edu/teaching_aids/books_articles/probability_book/Chapter11.pdf"
+                target="_blank"
+                rel="noreferrer"
+                >Absorbing chains</a
+              >
+            </p>
+          </details>
+        </aside>
+
+        <div class="analysis">
+          <section class="panel matrix-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Transition matrix <i>P</i></h2>
+                <p class="hint">From a row state to a column state.</p>
+              </div>
+              <button id="normalize" class="button secondary">
+                Normalize rows
+              </button>
+            </div>
+            <div id="matrix-editor" class="table-scroll"></div>
+            <div class="matrix-footer">
+              <span id="matrix-status" aria-live="polite"></span>
+              <span class="hint">Row sum tolerance ±0.0001</span>
+            </div>
+          </section>
+
+          <div id="errors" role="alert" class="error-box" hidden></div>
+
+          <section id="results">
+            <div class="results-toolbar">
+              <div>
+                <p class="eyebrow">ANALYSIS</p>
+                <h2 id="result-heading">The chain at step 10</h2>
+              </div>
+              <label class="precision-label">
+                Decimals
+                <select id="precision">
+                  <option value="4">4</option>
+                  <option value="6">6</option>
+                  <option value="8">8</option>
+                </select>
+              </label>
+            </div>
+
+            <p id="computation-note" class="hint"></p>
+            <div id="distribution" class="distribution"></div>
+
+            <section class="panel chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Distribution over time</h2>
+                  <p class="hint" id="chart-description">
+                    Follow each state’s share across transitions.
+                  </p>
+                </div>
+                <span class="chip">π₀ Pᵗ</span>
+              </div>
+              <div id="chart-legend" class="legend"></div>
+              <div id="chart" class="chart"></div>
+              <p id="chart-readout" class="hint">
+                Move across the chart to inspect a step.
+              </p>
+            </section>
+
+            <section class="panel detail-panel">
+              <div class="tabs" role="tablist" aria-label="Analysis views">
+                <button
+                  role="tab"
+                  id="tab-stationary"
+                  aria-controls="view-stationary"
+                  aria-selected="true"
+                  data-tab="stationary"
+                >
+                  Stationary
+                </button>
+                <button
+                  role="tab"
+                  id="tab-power"
+                  aria-controls="view-power"
+                  aria-selected="false"
+                  tabindex="-1"
+                  data-tab="power"
+                >
+                  k-step matrix
+                </button>
+                <button
+                  role="tab"
+                  id="tab-absorption"
+                  aria-controls="view-absorption"
+                  aria-selected="false"
+                  tabindex="-1"
+                  data-tab="absorption"
+                >
+                  Absorption
+                </button>
+                <button
+                  role="tab"
+                  id="tab-graph"
+                  aria-controls="view-graph"
+                  aria-selected="false"
+                  tabindex="-1"
+                  data-tab="graph"
+                >
+                  State graph
+                </button>
+              </div>
+
+              <div
+                id="view-stationary"
+                role="tabpanel"
+                aria-labelledby="tab-stationary"
+                class="tab-content"
+              ></div>
+              <div
+                id="view-power"
+                role="tabpanel"
+                aria-labelledby="tab-power"
+                class="tab-content"
+                hidden
+              ></div>
+              <div
+                id="view-absorption"
+                role="tabpanel"
+                aria-labelledby="tab-absorption"
+                class="tab-content"
+                hidden
+              ></div>
+              <div
+                id="view-graph"
+                role="tabpanel"
+                aria-labelledby="tab-graph"
+                class="tab-content"
+                hidden
+              >
+                <div class="row">
+                  <h3>Transition network</h3>
+                  <label class="hint">
+                    Show edges ≥
+                    <input
+                      id="edge-threshold"
+                      type="number"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value="0"
+                      class="small-input"
+                    />
+                  </label>
+                </div>
+                <p class="hint">
+                  Arrow labels are one-step probabilities. All positive edges are
+                  shown at threshold 0.
+                </p>
+                <div id="graph"></div>
+                <div id="edge-list"></div>
+              </div>
+            </section>
+
+            <section class="export-bar">
+
+              <div class="export-actions">
+                <button class="button secondary" id="copy-markdown">
+                  Copy Markdown
+                </button>
+                <button class="button secondary" id="copy-latex">
+                  Copy LaTeX
+                </button>
+                <button class="button primary" id="download-csv">
+                  Download CSV
+                </button>
+              </div>
+            </section>
+          </section>
+        </div>
+      </section>
+
+      <footer>
+        <span>MARKOV</span>
+        <p></p>
+        <span>TEST</span>
+      </footer>
+    </main>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <dialog id="copy-dialog">
+      <h2>Copy your results</h2>
+      <p>
+        Automatic clipboard access isn’t available here. Select and copy the
+        text below.
+      </p>
+      <textarea id="copy-text" rows="12" aria-label="Exported results"></textarea>
+      <button id="close-dialog" class="button primary">Done</button>
+    </dialog>
+  </body>
+</html>
